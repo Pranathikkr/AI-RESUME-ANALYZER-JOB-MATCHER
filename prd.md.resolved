@@ -1,0 +1,116 @@
+# 📄 Product Requirements Document (PRD)
+# AI Resume Analyzer
+
+## 1. Product Overview
+
+**Product Name:** AI Resume Analyzer  
+**Type:** Web Application (Streamlit)  
+**Target Users:** Job seekers, students, and early-career professionals  
+**Goal:** Help users evaluate their resume against specific job roles, identify skill gaps, and receive actionable career guidance.
+
+---
+
+## 2. Problem Statement
+
+Job seekers often struggle to understand:
+- Whether their resume matches a desired job role
+- Which skills they're missing
+- How to improve their resume content
+- What learning path to follow to become job-ready
+
+There is no simple, free tool that provides instant, actionable feedback on a resume against specific roles.
+
+---
+
+## 3. Target Audience
+
+| Segment | Description |
+|---|---|
+| **College Students** | Preparing resumes for placements and internships |
+| **Job Seekers** | Switching roles or entering a new domain |
+| **Career Changers** | Transitioning between fields (e.g., analyst → data scientist) |
+
+---
+
+## 4. Features & Requirements
+
+### 4.1 Core Features (P0 — Must Have)
+
+| # | Feature | Description |
+|---|---|---|
+| F1 | **PDF Resume Upload** | User uploads a PDF resume; app extracts all text content |
+| F2 | **Job Role Selection** | User picks from: Data Analyst, Data Scientist, ML Engineer, Software Engineer |
+| F3 | **Resume Score** | Calculates a 0–100 compatibility score based on skill match percentage |
+| F4 | **Skill Extraction** | Identifies technical skills present in the resume |
+| F5 | **Missing Skill Detection** | Shows which required skills for the role are absent from the resume |
+| F6 | **Resume Suggestions** | Provides actionable tips to improve resume quality (content length, action verbs, sections) |
+| F7 | **Learning Roadmap** | Generates a week-by-week study plan for each missing skill |
+| F8 | **Skill Analysis Chart** | Visual bar chart comparing matched vs. missing skills |
+
+### 4.2 Enhanced Features (P1 — Should Have)
+
+| # | Feature | Description |
+|---|---|---|
+| F9 | **Resume Preview** | Show parsed resume text so users can verify extraction accuracy |
+| F10 | **Download Report** | Export analysis results as a downloadable PDF or text summary |
+| F11 | **Skill Strength Indicator** | Show individual skill match confidence, not just present/absent |
+| F12 | **Keyword Density** | Show how many times key terms appear in the resume |
+| F13 | **Job Matching** | Match resume against sample job descriptions from `jobs.json` and rank fit |
+| F14 | **Better Suggestions Engine** | More rules: check for contact info, education section, certifications, experience length |
+
+### 4.3 Nice-to-Have (P2)
+
+| # | Feature | Description |
+|---|---|---|
+| F15 | **Multiple File Formats** | Support DOCX in addition to PDF |
+| F16 | **Custom Job Roles** | Allow users to define their own role + required skills |
+| F17 | **Resume Comparison** | Upload 2 versions and compare scores side by side |
+
+---
+
+## 5. User Flow
+
+```mermaid
+graph TD
+    A["🏠 Home Page"] -->|Click 'Analyze Resume'| B["📂 Upload Page"]
+    B -->|Select Role| C["🎯 Role Selected"]
+    C -->|Upload PDF| D["📄 PDF Uploaded"]
+    D -->|Auto-Analyze| E["📊 Results Dashboard"]
+    E --> F["Score + Metrics"]
+    E --> G["Matched & Missing Skills"]
+    E --> H["Skill Chart"]
+    E --> I["Suggestions"]
+    E --> J["Learning Roadmap"]
+    E --> K["Download Report"]
+```
+
+---
+
+## 6. Pages / Screens
+
+| Page | Components |
+|---|---|
+| **Home** | Hero section, feature highlights, CTA to analyze |
+| **Analyze Resume** | Role selector, PDF uploader, results dashboard (score, skills, chart, suggestions, roadmap) |
+| **About** | Project description, tech stack, developer info |
+
+---
+
+## 7. Success Metrics
+
+| Metric | Target |
+|---|---|
+| Resume parsed successfully | 95%+ of standard PDFs |
+| Score accuracy | Reflects actual skill overlap correctly |
+| User completes full analysis flow | Single-session, < 30 seconds |
+| Suggestions are actionable | At least 3 relevant tips per resume |
+
+---
+
+## 8. Out of Scope (v1)
+
+- User accounts / login
+- Database storage of past analyses
+- AI/LLM-powered resume rewriting
+- ATS (Applicant Tracking System) simulation
+- Resume template generation

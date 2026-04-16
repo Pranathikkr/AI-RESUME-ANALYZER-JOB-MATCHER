@@ -1,0 +1,271 @@
+# 🔧 Technical Requirements Document (TRD)
+# AI Resume Analyzer
+
+---
+
+## 1. System Architecture
+
+```mermaid
+graph TB
+    subgraph "Frontend — app.py (Streamlit)"
+        A["Sidebar Navigation"]
+        B["Home Page"]
+        C["Upload & Analyze Page"]
+        D["About Page"]
+        C --> E["Score Metrics"]
+        C --> F["Skill Display"]
+        C --> G["Charts"]
+        C --> H["Suggestions Panel"]
+        C --> I["Roadmap Timeline"]
+        C --> J["Download Button"]
+    end
+
+    subgraph "Backend — backend.py"
+        K["extract_text()"]
+        L["extract_skills()"]
+        M["resume_score()"]
+        N["missing_skills()"]
+        O["suggestions()"]
+        P["roadmap()"]
+        Q["match_jobs()"]
+        R["generate_report()"]
+    end
+
+    subgraph "Data Layer"
+        S["role_skills dict"]
+        T["jobs.json"]
+    end
+
+    C -->|PDF file| K
+    K -->|text| L
+    K -->|text| M
+    K -->|text| N
+    K -->|text| O
+    N -->|missing list| P
+    L -->|skills| Q
+    T -->|job data| Q
+    S -->|skill data| M
+    S -->|skill data| N
+```
+
+---
+
+## 2. Tech Stack
+
+| Layer | Technology | Purpose |
+|---|---|---|
+| **Frontend** | Streamlit | Web UI framework |
+| **PDF Parsing** | PyPDF2 | Extract text from PDF resumes |
+| **Charts** | Matplotlib + Streamlit native | Data visualization |
+| **Data** | Python dict + JSON file | Skill & job databases |
+| **Language** | Python 3.9+ | Core language |
+
+> [!NOTE]
+> No database is needed for v1. All data is in-memory or file-based.
+
+---
+
+## 3. File Structure
+
+```
+resume-analyzer/
+├── app.py              # Streamlit frontend (UI + navigation)
+├── backend.py          # Core logic (parsing, scoring, matching)
+├── jobs.json           # Sample job descriptions for matching
+├── requirements.txt    # [NEW] Dependency list
+└── README.md           # [NEW] Project documentation (replaces readme.txt)
+```
+
+---
+
+## 4. Module Design
+
+### 4.1 `backend.py` — Functions
+
+#### Existing (with fixes)
+
+| Function | Signature | Changes |
+|---|---|---|
+| `extract_text` | `extract_text(file) → str` | Add error handling for corrupt/protected PDFs |
+| `extract_skills` | `extract_skills(text, role=None) → list[str]` | **Fix:** Add optional `role` param to search only role-specific skills. Use **word boundary matching** (regex `\bskill\b`) to prevent `java` matching `javascript` |
+| `resume_score` | `resume_score(text, role) → tuple[int, int]` | No major changes |
+| `missing_skills` | `missing_skills(text, role) → tuple[list, list]` | No major changes |
+| `suggestions` | `suggestions(text) → list[str]` | **Expand** rules (see §4.2) |
+| `roadmap` | `roadmap(missing) → list[str]` | No major changes |
+
+#### New Functions
+
+| Function | Signature | Purpose |
+|---|---|---|
+| `match_jobs` | `match_jobs(text, jobs_file) → list[dict]` | Load `jobs.json`, score resume against each job, return ranked list |
+| `generate_report` | `generate_report(score, matched, missing, suggestions, roadmap) → str` | Format all results into a downloadable text report |
+| `keyword_count` | `keyword_count(text, skills) → dict[str, int]` | Count occurrences of each skill keyword in resume |
+
+---
+
+### 4.2 Expanded Suggestions Engine
+
+The current engine has only 3 rules. The improved version will check:
+
+| # | Rule | Condition | Suggestion |
+|---|---|---|---|
+| 1 | Resume too short | `len(text) < 500` | "Add more content to your resume" |
+| 2 | No project section | `"project" not in text` | "Add a projects section showcasing your work" |
+| 3 | No action verbs | `"developed"/"built" missing` | "Use strong action verbs like developed, built, designed" |
+| 4 | No contact info | No email pattern found | "Include your email address" |
+| 5 | No education section | `"education" not in text` | "Add your education details" |
+| 6 | No experience section | `"experience" not in text` | "Add a work experience section" |
+| 7 | No certifications | `"certification"/"certified" missing` | "Consider adding relevant certifications" |
+| 8 | No GitHub/portfolio | `"github"/"portfolio" missing` | "Add links to your GitHub or portfolio" |
+| 9 | Resume too long | `len(text) > 5000` | "Consider making your resume more concise" |
+
+---
+
+## 5. Data Models
+
+### 5.1 `role_skills` Dictionary
+
+```python
+role_skills = {
+    "data analyst": [
+        "python", "sql", "excel", "power bi", "data analysis",
+        "statistics", "visualization", "tableau", "communication"
+    ],
+    "data scientist": [
+        "python", "machine learning", "deep learning", "nlp",
+        "statistics", "pandas", "numpy", "scikit-learn", "data analysis"
+    ],
+    "ml engineer": [
+        "python", "machine learning", "deep learning", "tensorflow",
+        "pytorch", "mlops", "docker", "api"
+    ],
+    "software engineer": [
+        "java", "python", "dsa", "oops", "system design",
+        "git", "sql", "api", "testing"
+    ]
+}
+```
+
+> [!IMPORTANT]
+> Skills are expanded from the original to provide better coverage. Each role now has 8–9 skills.
+
+### 5.2 `jobs.json` Structure
+
+```json
+[
+  {
+    "title": "Job Title",
+    "description": "space-separated keywords describing the role"
+  }
+]
+```
+
+---
+
+## 6. Key Algorithm Fixes
+
+### 6.1 Word Boundary Matching (Critical Fix)
+
+**Problem:** `"java" in text` matches "javascript"
+
+**Solution:** Use regex word boundaries:
+
+```python
+import re
+
+def extract_skills(text, role=None):
+    found = []
+    search_skills = role_skills.get(role, []) if role else set(
+        s for skills in role_skills.values() for s in skills
+    )
+    for skill in search_skills:
+        # Use word boundary to prevent partial matches
+        pattern = r'\b' + re.escape(skill) + r'\b'
+        if re.search(pattern, text):
+            found.append(skill)
+    return list(set(found))
+```
+
+### 6.2 Role-Scoped Skill Display
+
+**Problem:** `extract_skills()` searches ALL roles, inflating "Your Skills"
+
+**Solution:** When displaying "Your Skills" on the analyze page, call `extract_skills(text, role=role.lower())` to show only skills relevant to the selected role.
+
+---
+
+## 7. Error Handling
+
+| Scenario | Handling |
+|---|---|
+| Corrupt PDF | `try/except` around PyPDF2 reader → show `st.error()` message |
+| Password-protected PDF | Catch `PyPDF2.errors.FileNotDecryptedError` → show warning |
+| Empty PDF / no text extracted | Check `len(text) == 0` → show info message |
+| Unknown role selected | `role_skills.get()` defaults to empty list → show warning |
+
+---
+
+## 8. UI Improvements
+
+| Area | Current | Improved |
+|---|---|---|
+| **Import** | `from backend import *` | `from backend import extract_text, resume_score, ...` (explicit) |
+| **Loading** | No feedback during parse | `st.spinner("Analyzing your resume...")` |
+| **Charts** | Basic matplotlib bar | Streamlit `st.bar_chart()` or styled matplotlib with colors |
+| **Resume Preview** | None | `st.expander("📄 Parsed Resume Text")` section |
+| **Download** | None | `st.download_button()` for text report |
+| **Layout** | Basic columns | Cleaner metrics layout with colored sections |
+
+---
+
+## 9. Dependencies
+
+### `requirements.txt`
+
+```
+streamlit>=1.30.0
+PyPDF2>=3.0.0
+matplotlib>=3.7.0
+```
+
+---
+
+## 10. How to Run
+
+```bash
+# 1. Install dependencies
+pip install -r requirements.txt
+
+# 2. Run the app
+streamlit run app.py
+```
+
+---
+
+## 11. Testing Plan
+
+| Test | How |
+|---|---|
+| PDF parsing | Upload sample PDFs (normal, multi-page, scanned) |
+| Skill matching | Verify "java" doesn't match "javascript" |
+| Score calculation | Manually verify score = matched/total × 100 |
+| Missing skills | Cross-check against role_skills dict |
+| Suggestions | Test with minimal resume (< 500 chars) and full resume |
+| Edge cases | Empty PDF, large PDF, non-PDF file |
+| Job matching | Verify ranking order from jobs.json |
+| Download | Verify report content matches dashboard |
+
+---
+
+## 12. Summary of Changes from Current Code
+
+| Area | What Changes |
+|---|---|
+| **Skill matching** | Regex word boundaries + role-scoped extraction |
+| **Suggestions** | 3 rules → 9 rules |
+| **Skill database** | Expanded skills per role (5–7 → 8–9) |
+| **Error handling** | Added for PDF parsing edge cases |
+| **UI** | Spinner, preview, download, better charts, explicit imports |
+| **Jobs matching** | `jobs.json` actually used now |
+| **Documentation** | README.md + requirements.txt added |
+| **Code quality** | Explicit imports, type hints on functions |
